@@ -58,6 +58,67 @@ namespace TemplateEngine.Docx
 		    return this;
 	    }
 
+		/// <summary>
+		/// Extracts the schema of required data items from the template.
+		/// Returns a list of all Content Control tag names found in the document.
+		/// </summary>
+		/// <returns>List of required field names</returns>
+		public IEnumerable<string> ExtractDataSchema()
+		{
+			var schema = new HashSet<string>();
+			
+			// Extract from main document
+			ExtractSchemaFromContent(Document.Root.Element(W.body), schema);
+			
+			// Extract from footers
+			if (_wordDocument.HasFooters)
+			{
+				foreach (var footer in _wordDocument.FooterParts.Values)
+				{
+					ExtractSchemaFromContent(footer.Element(W.footer), schema);
+				}
+			}
+			
+			// Extract from headers
+			if (_wordDocument.HasHeaders)
+			{
+				foreach (var header in _wordDocument.HeaderParts.Values)
+				{
+					ExtractSchemaFromContent(header.Element(W.header), schema);
+				}
+			}
+			
+			return schema.OrderBy(s => s);
+		}
+		
+		/// <summary>
+		/// Recursively extracts Content Control tag names from XML content
+		/// </summary>
+		private void ExtractSchemaFromContent(XElement content, HashSet<string> schema)
+		{
+			if (content == null) return;
+			
+			var contentControls = content
+				.FirstLevelDescendantsAndSelf(W.sdt)
+				.ToList();
+			
+			foreach (var sdt in contentControls)
+			{
+				var tagName = sdt.SdtTagName();
+				if (!string.IsNullOrEmpty(tagName))
+				{
+					schema.Add(tagName);
+				}
+				
+				// Recursively process nested content controls
+				var sdtContent = sdt.Element(W.sdtContent);
+				if (sdtContent != null)
+				{
+					ExtractSchemaFromContent(sdtContent, schema);
+				}
+			}
+		}
+
 		public TemplateProcessor FillContent(Content content)
 		{
 			var processor = new ContentProcessor(
