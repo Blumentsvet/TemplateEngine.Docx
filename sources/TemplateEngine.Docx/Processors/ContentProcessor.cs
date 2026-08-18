@@ -43,9 +43,9 @@ namespace TemplateEngine.Docx.Processors
 
 				var contentControls = FindContentControls(content, contentItems.Key).ToList();
 
-				// Skip processing items that don't have matching content controls (unused Data Items)
+				//Need to get error message from processor.
 				if (!contentControls.Any())
-					continue;
+					contentControls.Add(null);
 
 				foreach (var xElement in contentControls)
 				{
